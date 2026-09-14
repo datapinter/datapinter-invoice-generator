@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 12,
-    width: "71%",
+    width: "100%",
     lineHeight: 1.5,
   },
   labelBold: {
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   },
   table: {
     marginTop: 0,
-    marginBottom: 24,
+    marginBottom: 16,
   },
   tableHeader: {
     flexDirection: "row",
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
   },
   bankTable: {
     marginTop: 0,
-    marginBottom: 20,
+    marginBottom: 12,
     gap: 6,
   },
   bankRow: {
@@ -304,9 +304,9 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   billedSection: {
-    marginTop: 16,
-    marginBottom: 20,
-    gap: 8,
+    marginTop: 8,
+    marginBottom: 12,
+    gap: 4,
   },
   billedTitle: {
     fontSize: 12,
@@ -315,7 +315,7 @@ const styles = StyleSheet.create({
   billedName: {
     fontSize: 12,
     fontWeight: "bold",
-    marginBottom: 12,
+    marginBottom: 4,
   },
   billedEmail: {
     color: "#075f73",
@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
     lineHeight: 1.4,
   },
   signature: {
-    marginTop: 24,
+    marginTop: 16,
     position: "relative",
   },
   signatureLabel: {
@@ -712,7 +712,7 @@ const InvoicePDF: React.FC<InvoicePDFProps> = ({ invoiceData }) => {
             </View>
           )}
 
-          <View style={styles.signature}>
+          <View style={styles.signature} wrap={false}>
             <Text style={styles.signatureLabel}>Hormat kami,</Text>
             {invoiceData.penandatangan.nama === "Barron Konstantin" ? (
               <View>

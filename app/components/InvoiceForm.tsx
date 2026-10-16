@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect, useMemo } from "react";
 import { InvoiceData } from "../page";
+import { toInvoicePackages, usePackages } from "../lib/packages";
 
 interface InvoiceFormProps {
   invoiceData: InvoiceData;
@@ -16,16 +18,49 @@ export default function InvoiceForm({
     { nama: "Barron Konstantin" },
   ];
 
-  const paketList = [
-    { nama: "DataPinter - Go Monthly", harga: 99000, durasi: "1 Bulan" },
-    { nama: "DataPinter - Dasar Monthly", harga: 299000, durasi: "1 Bulan" },
-    { nama: "DataPinter - Pinter Monthly", harga: 499000, durasi: "1 Bulan" },
-    { nama: "DataPinter - Jenius Monthly", harga: 2999000, durasi: "1 Bulan" },
-    { nama: "DataPinter - Go Yearly", harga: 82500 * 12, durasi: "1 Tahun" },
-    { nama: "DataPinter - Dasar Yearly", harga: 1790000, durasi: "1 Tahun" },
-    { nama: "DataPinter - Pinter Yearly", harga: 4990000, durasi: "1 Tahun" },
-    { nama: "DataPinter - Jenius Yearly", harga: 29990000, durasi: "1 Tahun" },
-  ];
+  const { packages } = usePackages();
+  const paketList = useMemo(() => toInvoicePackages(packages), [packages]);
+  const getPackageRank = (packageName: string) => {
+    const index = paketList.findIndex((item) => item.nama === packageName);
+    return index < 0 ? -1 : index % packages.length;
+  };
+  const isValidUpgrade = (
+    currentPackage: (typeof paketList)[number],
+    targetPackage: (typeof paketList)[number]
+  ) => {
+    const currentRank = getPackageRank(currentPackage.nama);
+    const targetRank = getPackageRank(targetPackage.nama);
+
+    if (currentPackage.durasi === "1 Bulan" && targetPackage.durasi === "1 Tahun") {
+      return targetRank > currentRank;
+    }
+
+    return targetPackage.durasi === currentPackage.durasi
+      && targetRank > currentRank;
+  };
+  const currentPackageOptions = paketList.filter(
+    (item) => paketList.some((target) => isValidUpgrade(item, target))
+  );
+  const upgradePackageOptions = paketList.filter((item) => {
+    const currentPackage = paketList.find(
+      (paket) => paket.nama === invoiceData.paketSekarang
+    );
+    return currentPackage && isValidUpgrade(currentPackage, item);
+  });
+
+  useEffect(() => {
+    if (paketList.some((item) => item.nama === invoiceData.paket)) return;
+
+    const firstPaket = paketList[0];
+    if (firstPaket && invoiceData.jenisItem === "paket") {
+      setInvoiceDataAction({
+        ...invoiceData,
+        paket: firstPaket.nama,
+        hargaPerUnit: firstPaket.harga,
+        durasi: firstPaket.durasi,
+      });
+    }
+  }, [invoiceData, paketList, setInvoiceDataAction]);
 
   const quotaList: Array<{ nama: string; harga: number; durasi: string }> = [];
   for (let i = 10000; i <= 1000000; i += 10000) {
@@ -80,6 +115,34 @@ export default function InvoiceForm({
     });
   };
 
+  const handleCurrentPackageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const selectedPackage = currentPackageOptions[parseInt(e.target.value)];
+    const firstUpgrade = paketList.find(
+      (item) => isValidUpgrade(selectedPackage, item)
+    );
+
+    if (!firstUpgrade) return;
+    setInvoiceDataAction({
+      ...invoiceData,
+      paketSekarang: selectedPackage.nama,
+      hargaPaketSekarang: selectedPackage.harga,
+      durasiPaketSekarang: selectedPackage.durasi,
+      paket: firstUpgrade.nama,
+      hargaPerUnit: firstUpgrade.harga,
+      durasi: firstUpgrade.durasi,
+    });
+  };
+
+  const handleUpgradePackageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const selectedPackage = upgradePackageOptions[parseInt(e.target.value)];
+    setInvoiceDataAction({
+      ...invoiceData,
+      paket: selectedPackage.nama,
+      hargaPerUnit: selectedPackage.harga,
+      durasi: selectedPackage.durasi,
+    });
+  };
+
   const handleQuotaChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const selectedIndex = parseInt(e.target.value);
     const selectedQuota = quotaList[selectedIndex];
@@ -92,7 +155,7 @@ export default function InvoiceForm({
   };
 
   const handleJenisItemChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const jenisItem = e.target.value as "paket" | "quota";
+    const jenisItem = e.target.value as "paket" | "quota" | "upgrade";
     if (jenisItem === "paket") {
       const firstPaket = paketList[0];
       setInvoiceDataAction({
@@ -102,7 +165,7 @@ export default function InvoiceForm({
         hargaPerUnit: firstPaket.harga,
         durasi: firstPaket.durasi,
       });
-    } else {
+    } else if (jenisItem === "quota") {
       const firstQuota = quotaList[0];
       setInvoiceDataAction({
         ...invoiceData,
@@ -110,6 +173,23 @@ export default function InvoiceForm({
         paket: firstQuota.nama,
         hargaPerUnit: firstQuota.harga,
         durasi: firstQuota.durasi,
+      });
+    } else {
+      const currentPackage = currentPackageOptions[0];
+      if (!currentPackage) return;
+      const firstUpgrade = paketList.find(
+        (item) => isValidUpgrade(currentPackage, item)
+      );
+      if (!firstUpgrade) return;
+      setInvoiceDataAction({
+        ...invoiceData,
+        jenisItem,
+        paketSekarang: currentPackage.nama,
+        hargaPaketSekarang: currentPackage.harga,
+        durasiPaketSekarang: currentPackage.durasi,
+        paket: firstUpgrade.nama,
+        hargaPerUnit: firstUpgrade.harga,
+        durasi: firstUpgrade.durasi,
       });
     }
   };
@@ -215,6 +295,7 @@ export default function InvoiceForm({
             className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all text-sm bg-white cursor-pointer"
           >
             <option value="paket">Paket Langganan</option>
+            <option value="upgrade" disabled={packages.length < 2}>Upgrade Paket</option>
             <option value="quota">Quota Download</option>
           </select>
         </div>
@@ -236,6 +317,41 @@ export default function InvoiceForm({
               ))}
             </select>
           </div>
+        ) : invoiceData.jenisItem === "upgrade" ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                Paket Sekarang <span className="text-red-500">*</span>
+              </label>
+              <select
+                value={currentPackageOptions.findIndex((item) => item.nama === invoiceData.paketSekarang)}
+                onChange={handleCurrentPackageChange}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all text-sm bg-white cursor-pointer"
+              >
+                {currentPackageOptions.map((item, index) => (
+                  <option key={item.nama} value={index}>
+                    {item.nama} - Rp {item.harga.toLocaleString("id-ID")}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                Paket Upgrade <span className="text-red-500">*</span>
+              </label>
+              <select
+                value={upgradePackageOptions.findIndex((item) => item.nama === invoiceData.paket)}
+                onChange={handleUpgradePackageChange}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all text-sm bg-white cursor-pointer"
+              >
+                {upgradePackageOptions.map((item, index) => (
+                  <option key={item.nama} value={index}>
+                    {item.nama} - Rp {item.harga.toLocaleString("id-ID")}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
         ) : (
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-2">
@@ -254,6 +370,64 @@ export default function InvoiceForm({
             </select>
           </div>
         )}
+
+        <div className="pt-4 border-t border-gray-200 space-y-4">
+          <label className="flex items-center justify-between gap-4 cursor-pointer group">
+            <div>
+              <span className="text-sm font-semibold text-gray-700 group-hover:text-orange-600 transition-colors">
+                Gunakan PPh 23 (2%)
+              </span>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Aktifkan jika invoice dikenakan PPh 23
+              </p>
+            </div>
+            <div className="relative shrink-0">
+              <input
+                type="checkbox"
+                name="usePph"
+                checked={invoiceData.usePph}
+                onChange={handleChange}
+                className="peer sr-only"
+              />
+              <div className="h-6 w-11 rounded-full bg-gray-300 transition-colors peer-checked:bg-orange-500 peer-focus-visible:ring-2 peer-focus-visible:ring-orange-300 peer-focus-visible:ring-offset-2" />
+              <div className="absolute left-1 top-1 h-4 w-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
+            </div>
+          </label>
+
+          {invoiceData.usePph && (
+            <fieldset>
+              <legend className="mb-2 text-xs font-semibold text-gray-600">
+                PPh ditanggung oleh
+              </legend>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <label className={`cursor-pointer rounded-lg border p-3 transition-colors ${invoiceData.pphResponsibility === "company" ? "border-orange-500 bg-orange-50" : "border-gray-200 hover:border-orange-300"}`}>
+                  <input
+                    type="radio"
+                    name="pphResponsibility"
+                    value="company"
+                    checked={invoiceData.pphResponsibility === "company"}
+                    onChange={handleChange}
+                    className="sr-only"
+                  />
+                  <span className="block text-sm font-semibold">DataPinter</span>
+                  <span className="mt-0.5 block text-xs text-gray-500">Total dikurangi 2%</span>
+                </label>
+                <label className={`cursor-pointer rounded-lg border p-3 transition-colors ${invoiceData.pphResponsibility === "user" ? "border-orange-500 bg-orange-50" : "border-gray-200 hover:border-orange-300"}`}>
+                  <input
+                    type="radio"
+                    name="pphResponsibility"
+                    value="user"
+                    checked={invoiceData.pphResponsibility === "user"}
+                    onChange={handleChange}
+                    className="sr-only"
+                  />
+                  <span className="block text-sm font-semibold">User</span>
+                  <span className="mt-0.5 block text-xs text-gray-500">Gross-up agar DataPinter menerima harga penuh</span>
+                </label>
+              </div>
+            </fieldset>
+          )}
+        </div>
 
         {/* <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
@@ -375,28 +549,6 @@ export default function InvoiceForm({
               </option>
             ))}
           </select>
-        </div>
-
-        <div className="pt-4 border-t border-gray-200">
-          <label className="flex items-center cursor-pointer group">
-            <div className="relative">
-              <input
-                type="checkbox"
-                name="usePph"
-                checked={invoiceData.usePph}
-                onChange={handleChange}
-                className="h-5 w-5 border-gray-300 rounded cursor-pointer accent-orange-600"
-              />
-            </div>
-            <div className="ml-3">
-              <span className="text-sm font-semibold text-gray-700 group-hover:text-orange-600 transition-colors">
-                Gunakan Potongan PPh 23 (2%)
-              </span>
-              <p className="text-xs text-gray-500 mt-0.5">
-                Aktifkan jika invoice dikenakan pajak PPh 23
-              </p>
-            </div>
-          </label>
         </div>
 
       </div>

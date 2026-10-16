@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import InvoiceForm from "./components/InvoiceForm";
 import InvoicePreview from "./components/InvoicePreview";
 
@@ -11,8 +12,12 @@ export interface InvoiceData {
   tanggalInvoice: string;
   userId: string;
   usePph: boolean;
-  jenisItem: "paket" | "quota";
+  pphResponsibility: "company" | "user";
+  jenisItem: "paket" | "quota" | "upgrade";
   paket: string;
+  paketSekarang: string;
+  hargaPaketSekarang: number;
+  durasiPaketSekarang: string;
   hargaPerUnit: number;
   durasi: string;
   penandatangan: {
@@ -48,8 +53,12 @@ export default function Home() {
     tanggalInvoice: "",
     userId: "",
     usePph: false,
+    pphResponsibility: "company",
     jenisItem: "paket",
     paket: "DataPinter - Dasar Monthly",
+    paketSekarang: "",
+    hargaPaketSekarang: 0,
+    durasiPaketSekarang: "",
     hargaPerUnit: 299000,
     durasi: "1 bulan",
     penandatangan: {
@@ -158,12 +167,20 @@ export default function Home() {
                 <img src="/logo_black.png" className="w-36 md:w-44" />
               </div>
 
-              <button
-                onClick={() => setShowPreview(!showPreview)}
-                className="lg:hidden bg-orange-500 text-white px-4 py-2 rounded-lg text-sm font-medium shadow-md hover:bg-orange-600 transition-all"
-              >
-                {showPreview ? "Edit Data" : "Preview"}
-              </button>
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/package"
+                  className="rounded-lg border border-orange-500 px-3 py-2 text-sm font-medium text-orange-600 transition-colors hover:bg-orange-50"
+                >
+                  Atur Paket
+                </Link>
+                <button
+                  onClick={() => setShowPreview(!showPreview)}
+                  className="lg:hidden bg-orange-500 text-white px-4 py-2 rounded-lg text-sm font-medium shadow-md hover:bg-orange-600 transition-all"
+                >
+                  {showPreview ? "Edit Data" : "Preview"}
+                </button>
+              </div>
             </div>
           </div>
         </div>

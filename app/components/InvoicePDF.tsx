@@ -379,8 +379,12 @@ interface InvoiceData {
   tanggalInvoice?: string;
   userId: string;
   usePph: boolean;
-  jenisItem: "paket" | "quota";
+  pphResponsibility: "company" | "user";
+  jenisItem: "paket" | "quota" | "upgrade";
   paket: string;
+  paketSekarang: string;
+  hargaPaketSekarang: number;
+  durasiPaketSekarang: string;
   hargaPerUnit: number;
   durasi: string;
   penandatangan: {
@@ -430,6 +434,10 @@ const InvoicePDF: React.FC<InvoicePDFProps> = ({ invoiceData }) => {
     : format(new Date(), "yyyy");
 
   const calculatePph = (amount: number) => {
+    if (invoiceData.pphResponsibility === "user") {
+      return amount / 0.98 - amount;
+    }
+
     return amount * 0.02;
   };
 
@@ -437,7 +445,9 @@ const InvoicePDF: React.FC<InvoicePDFProps> = ({ invoiceData }) => {
     const harga = invoiceData.hargaPerUnit;
     if (invoiceData.usePph) {
       const pph = calculatePph(harga);
-      return harga - pph;
+      return invoiceData.pphResponsibility === "user"
+        ? harga + pph
+        : harga - pph;
     }
     return harga;
   };
@@ -537,46 +547,83 @@ const InvoicePDF: React.FC<InvoicePDFProps> = ({ invoiceData }) => {
               </Text>
             </View>
 
-            <View style={styles.tableRow}>
-              <Text style={[styles.tableCellNo, styles.colNo]}>1.</Text>
-              <Text
-                style={[
-                  styles.tableCell,
-                  styles.colItem,
-                  isQuotaItem ? styles.colItemQuota : {},
-                ]}
-                wrap={false}
-              >
-                {invoiceData.paket || "DataPinter - Dasar Monthly"}
-              </Text>
-              <Text
-                style={[
-                  styles.tableCell,
-                  styles.colDuration,
-                  isQuotaItem ? styles.colDurationQuota : {},
-                ]}
-                wrap={false}
-              >
-                {formatDuration(invoiceData.durasi)}
-              </Text>
-              <Text
-                style={[
-                  styles.tableCell,
-                  styles.colPrice,
-                  isQuotaItem ? styles.colPriceQuota : {},
-                ]}
-                wrap={false}
-              >
-                {formatCurrency(invoiceData.hargaPerUnit)}
-              </Text>
-              <Text style={[styles.tableCellLast, styles.colTotal]} wrap={false}>
-                {formatCurrency(invoiceData.hargaPerUnit)}
-              </Text>
-            </View>
+            {invoiceData.jenisItem === "upgrade" ? (
+              <>
+                <View style={styles.tableRow}>
+                  <Text style={[styles.tableCellNo, styles.colNo]}>1.</Text>
+                  <Text style={[styles.tableCell, styles.colItem]} wrap={false}>
+                    {invoiceData.paketSekarang}
+                  </Text>
+                  <Text style={[styles.tableCell, styles.colDuration]} wrap={false}>
+                    {formatDuration(invoiceData.durasiPaketSekarang)}
+                  </Text>
+                  <Text style={[styles.tableCell, styles.colPrice]} wrap={false}>
+                    {formatCurrency(invoiceData.hargaPaketSekarang)}
+                  </Text>
+                  <Text style={[styles.tableCellLast, styles.colTotal]} wrap={false}>
+                    {formatCurrency(invoiceData.hargaPaketSekarang)}
+                  </Text>
+                </View>
+                <View style={styles.tableRow}>
+                  <Text style={[styles.tableCellNo, styles.colNo]}>2.</Text>
+                  <Text style={[styles.tableCell, styles.colItem]} wrap={false}>
+                    {invoiceData.paket}
+                  </Text>
+                  <Text style={[styles.tableCell, styles.colDuration]} wrap={false}>
+                    {formatDuration(invoiceData.durasi)}
+                  </Text>
+                  <Text style={[styles.tableCell, styles.colPrice]} wrap={false}>
+                    {formatCurrency(invoiceData.hargaPerUnit)}
+                  </Text>
+                  <Text style={[styles.tableCellLast, styles.colTotal]} wrap={false}>
+                    {formatCurrency(invoiceData.hargaPerUnit)}
+                  </Text>
+                </View>
+              </>
+            ) : (
+              <View style={styles.tableRow}>
+                <Text style={[styles.tableCellNo, styles.colNo]}>1.</Text>
+                <Text
+                  style={[
+                    styles.tableCell,
+                    styles.colItem,
+                    isQuotaItem ? styles.colItemQuota : {},
+                  ]}
+                  wrap={false}
+                >
+                  {invoiceData.paket || "DataPinter - Dasar Monthly"}
+                </Text>
+                <Text
+                  style={[
+                    styles.tableCell,
+                    styles.colDuration,
+                    isQuotaItem ? styles.colDurationQuota : {},
+                  ]}
+                  wrap={false}
+                >
+                  {formatDuration(invoiceData.durasi)}
+                </Text>
+                <Text
+                  style={[
+                    styles.tableCell,
+                    styles.colPrice,
+                    isQuotaItem ? styles.colPriceQuota : {},
+                  ]}
+                  wrap={false}
+                >
+                  {formatCurrency(invoiceData.hargaPerUnit)}
+                </Text>
+                <Text style={[styles.tableCellLast, styles.colTotal]} wrap={false}>
+                  {formatCurrency(invoiceData.hargaPerUnit)}
+                </Text>
+              </View>
+            )}
 
             {invoiceData.usePph && (
               <View style={styles.tableRow}>
-                <Text style={[styles.tableCellNo, styles.colNo]}>2.</Text>
+                <Text style={[styles.tableCellNo, styles.colNo]}>
+                  {invoiceData.jenisItem === "upgrade" ? "3." : "2."}
+                </Text>
                 <Text
                   style={[
                     styles.tableCell,
@@ -584,7 +631,7 @@ const InvoicePDF: React.FC<InvoicePDFProps> = ({ invoiceData }) => {
                     isQuotaItem ? styles.colItemQuota : {},
                   ]}
                 >
-                  Tarif Potongan PPh 23 (2%)
+                  PPh 23
                 </Text>
                 <Text
                   style={[

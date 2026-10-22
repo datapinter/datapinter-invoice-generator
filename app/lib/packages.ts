@@ -35,7 +35,7 @@ export function toInvoicePackages(packages: SubscriptionPackage[]): InvoicePacka
     })),
     ...packages.map((item) => ({
       nama: `DataPinter - ${item.name} Yearly`,
-      harga: item.yearlyMonthlyPrice * 12,
+      harga: Math.round(item.yearlyMonthlyPrice * 12),
       durasi: "1 Tahun" as const,
     })),
   ];

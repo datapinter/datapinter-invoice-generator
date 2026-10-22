@@ -34,7 +34,9 @@ export default function PackageSettingsPage() {
           ...item,
           [field]: field === "name"
             ? value
-            : Math.max(0, Number(value.replace(/\D/g, "")) || 0),
+            : field === "yearlyMonthlyPrice"
+              ? Math.max(0, Number(value.replace(/\D/g, "")) || 0) / 12
+              : Math.max(0, Number(value.replace(/\D/g, "")) || 0),
         }
       : item));
   };
@@ -100,7 +102,7 @@ export default function PackageSettingsPage() {
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold">Pengaturan Paket</h1>
-            <p className="mt-1 text-sm text-gray-500">Harga tahunan pada invoice dihitung otomatis dari harga per bulan × 12.</p>
+            <p className="mt-1 text-sm text-gray-500">Total harga tahunan dapat diisi langsung.</p>
           </div>
           <Link href="/" className="rounded-lg border border-orange-500 px-4 py-2 text-sm font-medium text-orange-600 hover:bg-orange-50">← Kembali ke Invoice</Link>
         </div>
@@ -112,7 +114,6 @@ export default function PackageSettingsPage() {
                 <tr>
                   <th className="px-4 py-3">Nama Paket</th>
                   <th className="px-4 py-3">Harga Bulanan</th>
-                  <th className="px-4 py-3">Harga/Bulan (Tahunan)</th>
                   <th className="px-4 py-3">Total Tahunan</th>
                   <th className="px-4 py-3 text-right">Aksi</th>
                 </tr>
@@ -122,8 +123,7 @@ export default function PackageSettingsPage() {
                   <tr key={item.id}>
                     <td className="p-3"><input value={item.name} onChange={(e) => update(item.id, "name", e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2" /></td>
                     <td className="p-3"><input type="text" inputMode="numeric" value={`Rp ${rupiah.format(item.monthlyPrice)}`} onChange={(e) => update(item.id, "monthlyPrice", e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2" /></td>
-                    <td className="p-3"><input type="text" inputMode="numeric" value={`Rp ${rupiah.format(item.yearlyMonthlyPrice)}`} onChange={(e) => update(item.id, "yearlyMonthlyPrice", e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2" /></td>
-                    <td className="whitespace-nowrap px-4 py-3 font-semibold">Rp {rupiah.format(item.yearlyMonthlyPrice * 12)}</td>
+                    <td className="p-3"><input type="text" inputMode="numeric" value={`Rp ${rupiah.format(Math.round(item.yearlyMonthlyPrice * 12))}`} onChange={(e) => update(item.id, "yearlyMonthlyPrice", e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2" /></td>
                     <td className="p-3 text-right"><button onClick={() => removePackage(item.id)} disabled={rows.length === 1} className="rounded-lg px-3 py-2 text-red-600 hover:bg-red-50 disabled:opacity-30">Hapus</button></td>
                   </tr>
                 ))}

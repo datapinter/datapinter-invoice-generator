@@ -3,7 +3,15 @@
 import { InvoiceData } from "../page";
 import { pdf } from "@react-pdf/renderer";
 import InvoicePDF from "./InvoicePDF";
+import CosmetrikInvoicePDF from "./CosmetrikInvoicePDF";
 import { useState, useEffect, useRef } from "react";
+
+const renderInvoice = (invoiceData: InvoiceData) =>
+  invoiceData.brand === "cosmetrik" ? (
+    <CosmetrikInvoicePDF invoiceData={invoiceData} />
+  ) : (
+    <InvoicePDF invoiceData={invoiceData} />
+  );
 
 interface InvoicePreviewProps {
   invoiceData: InvoiceData;
@@ -21,7 +29,7 @@ export default function InvoicePreview({ invoiceData }: InvoicePreviewProps) {
     const generatePreview = async () => {
       setIsGenerating(true);
       try {
-        const blob = await pdf(<InvoicePDF invoiceData={invoiceData} />).toBlob();
+        const blob = await pdf(renderInvoice(invoiceData)).toBlob();
         nextUrl = URL.createObjectURL(blob);
 
         if (!isCurrent) {
@@ -63,7 +71,7 @@ export default function InvoicePreview({ invoiceData }: InvoicePreviewProps) {
 
   const handleDownloadPDF = async () => {
     try {
-      const blob = await pdf(<InvoicePDF invoiceData={invoiceData} />).toBlob();
+      const blob = await pdf(renderInvoice(invoiceData)).toBlob();
 
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");

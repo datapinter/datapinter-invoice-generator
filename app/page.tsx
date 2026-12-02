@@ -5,7 +5,17 @@ import Link from "next/link";
 import InvoiceForm from "./components/InvoiceForm";
 import InvoicePreview from "./components/InvoicePreview";
 
+export interface CosmetrikItem {
+  nama: string;
+  jumlah: string;
+}
+
 export interface InvoiceData {
+  brand: "datapinter" | "cosmetrik";
+  cosmetrikItems: CosmetrikItem[];
+  cosmetrikTotalLabel: string;
+  cosmetrikTotal: number;
+  cosmetrikKeterangan: string[];
   namaPerusahaan: string;
   alamatPerusahaan: string;
   noInvoice: string;
@@ -47,6 +57,11 @@ function useDebouncedValue<T>(value: T, delay: number) {
 
 export default function Home() {
   const [invoiceData, setInvoiceData] = useState<InvoiceData>({
+    brand: "datapinter",
+    cosmetrikItems: [{ nama: "", jumlah: "" }],
+    cosmetrikTotalLabel: "TOTAL",
+    cosmetrikTotal: 0,
+    cosmetrikKeterangan: [],
     namaPerusahaan: "",
     alamatPerusahaan: "",
     noInvoice: "",
@@ -93,8 +108,11 @@ export default function Home() {
     }
   };
 
+  const logoSrc =
+    invoiceData.brand === "cosmetrik" ? "/logo_cosmetrik.png" : "/logo_black.png";
+
   return (
-    <>
+    <div data-brand={invoiceData.brand}>
       {!isAuthenticated && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-opacity-50 backdrop-blur-sm shadow-xl">
           <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full mx-4">
@@ -164,7 +182,7 @@ export default function Home() {
           <div className="max-w-7xl mx-auto px-4 py-4 sm:py-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-3">
-                <img src="/logo_black.png" className="w-36 md:w-44" />
+                <img src={logoSrc} className="w-36 md:w-44" alt="Logo" />
               </div>
 
               <div className="flex items-center gap-2">
@@ -200,6 +218,6 @@ export default function Home() {
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }

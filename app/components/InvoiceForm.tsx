@@ -48,7 +48,34 @@ export default function InvoiceForm({
     return currentPackage && isValidUpgrade(currentPackage, item);
   });
 
+  const isCosmetrik = invoiceData.brand === "cosmetrik";
+  const inputClass =
+    "w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all text-sm";
+
+  const updateCosmetrikItem = (
+    index: number,
+    field: "nama" | "jumlah",
+    value: string
+  ) => {
+    setInvoiceDataAction({
+      ...invoiceData,
+      cosmetrikItems: invoiceData.cosmetrikItems.map((item, i) =>
+        i === index ? { ...item, [field]: value } : item
+      ),
+    });
+  };
+
+  const updateCosmetrikNote = (index: number, value: string) => {
+    setInvoiceDataAction({
+      ...invoiceData,
+      cosmetrikKeterangan: invoiceData.cosmetrikKeterangan.map((note, i) =>
+        i === index ? value : note
+      ),
+    });
+  };
+
   useEffect(() => {
+    if (invoiceData.brand !== "datapinter") return;
     if (paketList.some((item) => item.nama === invoiceData.paket)) return;
 
     const firstPaket = paketList[0];
@@ -208,6 +235,36 @@ export default function InvoiceForm({
       </div>
 
       <div className="space-y-4">
+        <fieldset>
+          <legend className="block text-sm font-semibold text-gray-700 mb-2">
+            Brand <span className="text-red-500">*</span>
+          </legend>
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                { value: "datapinter", label: "DataPinter", pt: "PT. Solusi Penjual Pintar" },
+                { value: "cosmetrik", label: "Cosmetrik", pt: "PT. Bisnis Teknologi Cerdas" },
+              ] as const
+            ).map((brand) => (
+              <label
+                key={brand.value}
+                className={`cursor-pointer rounded-lg border p-3 transition-colors ${invoiceData.brand === brand.value ? "border-orange-500 bg-orange-50" : "border-gray-200 hover:border-orange-300"}`}
+              >
+                <input
+                  type="radio"
+                  name="brand"
+                  value={brand.value}
+                  checked={invoiceData.brand === brand.value}
+                  onChange={handleChange}
+                  className="sr-only"
+                />
+                <span className="block text-sm font-semibold">{brand.label}</span>
+                <span className="mt-0.5 block text-xs text-gray-500">{brand.pt}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
         <div>
           <label className="block text-sm font-semibold text-gray-700 mb-2">
             Nama Perusahaan <span className="text-red-500">*</span>
@@ -236,7 +293,7 @@ export default function InvoiceForm({
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className={`grid grid-cols-1 gap-4 ${isCosmetrik ? "" : "sm:grid-cols-2"}`}>
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-2">
               No. Invoice <span className="text-red-500">*</span>
@@ -256,19 +313,21 @@ export default function InvoiceForm({
             </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              User ID <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              name="userId"
-              value={invoiceData.userId}
-              onChange={handleChange}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all text-sm"
-              placeholder="191912"
-            />
-          </div>
+          {!isCosmetrik && (
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                User ID <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                name="userId"
+                value={invoiceData.userId}
+                onChange={handleChange}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all text-sm"
+                placeholder="191912"
+              />
+            </div>
+          )}
         </div>
 
         <div>
@@ -284,6 +343,145 @@ export default function InvoiceForm({
           />
         </div>
 
+        {isCosmetrik ? (
+          <>
+            <div>
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <label className="block text-sm font-semibold text-gray-700">
+                  Item <span className="text-red-500">*</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setInvoiceDataAction({
+                      ...invoiceData,
+                      cosmetrikItems: [...invoiceData.cosmetrikItems, { nama: "", jumlah: "" }],
+                    })
+                  }
+                  className="shrink-0 cursor-pointer rounded-lg border border-orange-500 px-3 py-1.5 text-sm font-medium text-orange-600 transition-colors hover:bg-orange-50"
+                >
+                  + Tambah Item
+                </button>
+              </div>
+              <div className="space-y-2">
+                {invoiceData.cosmetrikItems.map((item, index) => (
+                  <div key={index} className="flex items-center gap-2">
+                    <span className="w-5 shrink-0 text-sm text-gray-500">{index + 1}.</span>
+                    <input
+                      type="text"
+                      value={item.nama}
+                      onChange={(e) => updateCosmetrikItem(index, "nama", e.target.value)}
+                      className={`${inputClass} flex-1`}
+                      placeholder="Cosmetrik – Enterprise Monthly"
+                    />
+                    <input
+                      type="text"
+                      value={item.jumlah}
+                      onChange={(e) => updateCosmetrikItem(index, "jumlah", e.target.value)}
+                      className={`${inputClass} w-28! shrink-0`}
+                      placeholder="1 Bulan"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setInvoiceDataAction({
+                          ...invoiceData,
+                          cosmetrikItems: invoiceData.cosmetrikItems.filter((_, i) => i !== index),
+                        })
+                      }
+                      disabled={invoiceData.cosmetrikItems.length === 1}
+                      className="shrink-0 cursor-pointer rounded-lg px-2 py-2 text-sm text-red-600 hover:bg-red-50 disabled:cursor-default disabled:opacity-30"
+                      aria-label={`Hapus item ${index + 1}`}
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Label Total <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="cosmetrikTotalLabel"
+                  value={invoiceData.cosmetrikTotalLabel}
+                  onChange={handleChange}
+                  className={inputClass}
+                  placeholder="PELUNASAN 50%"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Nominal Total <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={`Rp ${invoiceData.cosmetrikTotal.toLocaleString("id-ID")}`}
+                  onChange={(e) =>
+                    setInvoiceDataAction({
+                      ...invoiceData,
+                      cosmetrikTotal: Number(e.target.value.replace(/\D/g, "")) || 0,
+                    })
+                  }
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <label className="block text-sm font-semibold text-gray-700">
+                  Keterangan
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setInvoiceDataAction({
+                      ...invoiceData,
+                      cosmetrikKeterangan: [...invoiceData.cosmetrikKeterangan, ""],
+                    })
+                  }
+                  className="shrink-0 cursor-pointer rounded-lg border border-orange-500 px-3 py-1.5 text-sm font-medium text-orange-600 transition-colors hover:bg-orange-50"
+                >
+                  + Tambah Keterangan
+                </button>
+              </div>
+              <div className="space-y-2">
+                {invoiceData.cosmetrikKeterangan.map((note, index) => (
+                  <div key={index} className="flex items-center gap-2">
+                    <span className="w-5 shrink-0 text-sm text-gray-500">{index + 1}.</span>
+                    <input
+                      type="text"
+                      value={note}
+                      onChange={(e) => updateCosmetrikNote(index, e.target.value)}
+                      className={`${inputClass} flex-1`}
+                      placeholder="DP 50% telah dilunaskan"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setInvoiceDataAction({
+                          ...invoiceData,
+                          cosmetrikKeterangan: invoiceData.cosmetrikKeterangan.filter((_, i) => i !== index),
+                        })
+                      }
+                      className="shrink-0 cursor-pointer rounded-lg px-2 py-2 text-sm text-red-600 hover:bg-red-50"
+                      aria-label={`Hapus keterangan ${index + 1}`}
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
         <div>
           <label className="block text-sm font-semibold text-gray-700 mb-2">
             Jenis Item <span className="text-red-500">*</span>
@@ -530,6 +728,9 @@ export default function InvoiceForm({
               </div>
             </label>
           </div>
+        )}
+
+          </>
         )}
 
         <div className="pt-4 border-t border-gray-200">

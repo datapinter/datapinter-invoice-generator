@@ -10,6 +10,7 @@ import {
 } from "@react-pdf/renderer";
 import { format } from "date-fns";
 import { id } from "date-fns/locale";
+import type { InvoiceData } from "../page";
 
 Font.register({
   family: "Calibri",
@@ -37,7 +38,7 @@ Font.register({
   ],
 });
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   page: {
     paddingTop: 32,
     paddingBottom: 56,
@@ -372,31 +373,7 @@ const styles = StyleSheet.create({
   },
 });
 
-interface InvoiceData {
-  namaPerusahaan: string;
-  alamatPerusahaan: string;
-  noInvoice: string;
-  tanggalInvoice?: string;
-  userId: string;
-  usePph: boolean;
-  pphResponsibility: "company" | "user";
-  jenisItem: "paket" | "quota" | "upgrade";
-  paket: string;
-  paketSekarang: string;
-  hargaPaketSekarang: number;
-  durasiPaketSekarang: string;
-  hargaPerUnit: number;
-  durasi: string;
-  penandatangan: {
-    nama: string;
-  };
-  statusPembayaran: "belum_bayar" | "sudah_bayar";
-  tanggalPembayaran?: string;
-  emailPenagihan?: string;
-  showPaymentDateInStatus?: boolean;
-}
-
-interface InvoicePDFProps {
+export interface InvoicePDFProps {
   invoiceData: InvoiceData;
 }
 
@@ -410,7 +387,7 @@ const formatCurrency = (amount: number): string => {
     .replace("IDR", "Rp");
 };
 
-const formatInvoiceDate = (date?: string): string => {
+export const formatInvoiceDate = (date?: string): string => {
   if (!date) {
     return format(new Date(), "d MMMM yyyy", { locale: id });
   }
